@@ -1,0 +1,48 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Download Godot 4.8 and export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable" "$HOME/godot"
+          curl -L --fail -o "$HOME/godot/godot.zip" https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q "$HOME/godot/godot.zip" -d "$HOME/godot"
+          curl -L --fail -o "$HOME/godot/templates.tpz" https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          unzip -q "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
+          cp -a "$HOME/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          chmod +x "$HOME/godot/Godot_v4.8-stable_linux.x86_64"
+      - name: Create debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+      - name: Import and export APK
+        run: |
+          mkdir -p build
+          "$HOME/godot/Godot_v4.8-stable_linux.x86_64" --headless --path . --editor --quit
+          "$HOME/godot/Godot_v4.8-stable_linux.x86_64" --headless --path . --export-debug "Android" build/Echoes_of_the_Village-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echoes-of-the-Village-Android-APK
+          path: build/Echoes_of_the_Village-debug.apk
+          if-no-files-found: error
