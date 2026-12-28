@@ -48,8 +48,4 @@ jobs:
           name: Echoes-of-the-Village-Android-APK
           path: build/Echoes_of_the_Village-debug.apk
           if-no-files-found: error
-yes | sdkmanager --licenses >/dev/null || true
-sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
-sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
